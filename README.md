@@ -32,3 +32,16 @@ git clone https://github.com/nirmalravidas/astronvim-config ~/.config/nvim
 ```shell
 nvim
 ```
+
+## Debugging
+
+Run `:JdtlsInstall` before opening a Java file to install the pinned JDTLS 1.43.0
+release. Mason installs DAP adapters for Java, Python, C/C++/Rust,
+JavaScript/TypeScript, Go, PHP, C#, Bash, Kotlin, Dart, Haskell, Elixir, and
+Erlang; Neovim Lua can be debugged by starting the target instance with
+`<leader>dl` and attaching from another Neovim with `<leader>dL`. No single
+debugger supports literally every language, and each requires its adapter and,
+where applicable, compiler/runtime.
+
+Use `<F5>` to start or continue debugging, `<leader>db` to toggle a breakpoint,
+and `<leader>dv` to toggle the DAP UI.
