@@ -46,8 +46,7 @@ where applicable, compiler/runtime.
 Use `<F5>` to start or continue debugging, `<leader>db` to toggle a breakpoint,
 and `<leader>dv` to toggle the DAP UI.
 
-To change the JDTLS version later, edit `version` and `archive_url` near the top
-of `lua/plugins/java.lua`. Set the version and URL to the same release, using
-the archive filename and build timestamp listed on the
-[official Eclipse JDTLS releases page](https://download.eclipse.org/jdtls/milestones/).
-Then run `:JdtlsInstall` and restart the Java LSP.
+To change the JDTLS version later, edit only `version` near the top of
+`lua/plugins/java.lua`. `:JdtlsInstall` looks up the matching archive and build
+timestamp from the [official Eclipse JDTLS releases page](https://download.eclipse.org/jdtls/milestones/).
+Then restart the Java LSP.

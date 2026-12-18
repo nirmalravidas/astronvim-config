@@ -1,8 +1,7 @@
 local version = "1.43.0"
 local jdtls_dir = vim.fn.stdpath "data" .. "/jdtls/" .. version
 local jdtls_executable = jdtls_dir .. "/bin/jdtls"
-local archive_url =
-  "https://download.eclipse.org/jdtls/milestones/1.43.0/jdt-language-server-1.43.0-202412191447.tar.gz"
+local milestones_url = "https://download.eclipse.org/jdtls/milestones/"
 local installing = false
 
 local function install_jdtls()
@@ -17,6 +16,10 @@ local function install_jdtls()
     return
   end
   if installing then return end
+  if not version:match "^%d+%.%d+%.%d+$" then
+    vim.notify("Invalid JDTLS version: " .. version, vim.log.levels.ERROR, { title = "JDTLS" })
+    return
+  end
 
   installing = true
   local install_parent = vim.fn.fnamemodify(jdtls_dir, ":h")
@@ -35,33 +38,50 @@ local function install_jdtls()
     end)
   end
 
+  local function download_archive(archive_url)
+    vim.system(
+      { "curl", "--fail", "--location", "--output", archive, archive_url },
+      { text = true },
+      vim.schedule_wrap(function(download)
+        if download.code ~= 0 then return fail("JDTLS download failed: " .. (download.stderr or "")) end
+
+        vim.system(
+          { "tar", "-xzf", archive, "-C", install_dir },
+          { text = true },
+          vim.schedule_wrap(function(extract)
+            if extract.code ~= 0 or vim.fn.executable(install_dir .. "/bin/jdtls") ~= 1 then
+              return fail("JDTLS extraction failed: " .. (extract.stderr or "launcher not found"))
+            end
+
+            local renamed = vim.fn.rename(install_dir, jdtls_dir)
+            vim.fn.delete(archive)
+            installing = false
+            if renamed ~= 0 then
+              vim.fn.delete(install_dir, "rf")
+              vim.notify("Could not install JDTLS into " .. jdtls_dir, vim.log.levels.ERROR, { title = "JDTLS" })
+            else
+              vim.notify("JDTLS " .. version .. " installed; restart the Java LSP.", vim.log.levels.INFO, {
+                title = "JDTLS",
+              })
+            end
+          end)
+        )
+      end)
+    )
+  end
+
   vim.system(
-    { "curl", "--fail", "--location", "--output", archive, archive_url },
+    { "curl", "--fail", "--location", "--silent", "--show-error", milestones_url .. version .. "/" },
     { text = true },
-    vim.schedule_wrap(function(download)
-      if download.code ~= 0 then return fail("JDTLS download failed: " .. (download.stderr or "")) end
+    vim.schedule_wrap(function(listing)
+      if listing.code ~= 0 then return fail("Could not find JDTLS " .. version .. ": " .. (listing.stderr or "")) end
 
-      vim.system(
-        { "tar", "-xzf", archive, "-C", install_dir },
-        { text = true },
-        vim.schedule_wrap(function(extract)
-          if extract.code ~= 0 or vim.fn.executable(install_dir .. "/bin/jdtls") ~= 1 then
-            return fail("JDTLS extraction failed: " .. (extract.stderr or "launcher not found"))
-          end
+      local escaped_version = version:gsub("%.", "%%.")
+      local timestamp = listing.stdout:match("jdt%-language%-server%-" .. escaped_version .. "%-(%d+)%.tar%.gz")
+      if not timestamp then return fail("No JDTLS archive found for version " .. version) end
 
-          local renamed = vim.fn.rename(install_dir, jdtls_dir)
-          vim.fn.delete(archive)
-          installing = false
-          if renamed ~= 0 then
-            vim.fn.delete(install_dir, "rf")
-            vim.notify("Could not install JDTLS into " .. jdtls_dir, vim.log.levels.ERROR, { title = "JDTLS" })
-          else
-            vim.notify("JDTLS " .. version .. " installed; restart the Java LSP.", vim.log.levels.INFO, {
-              title = "JDTLS",
-            })
-          end
-        end)
-      )
+      local archive_url = ("%s%s/jdt-language-server-%s-%s.tar.gz"):format(milestones_url, version, version, timestamp)
+      download_archive(archive_url)
     end)
   )
 end
